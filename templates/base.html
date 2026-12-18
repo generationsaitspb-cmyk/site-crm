@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CRM{% endblock %} — СайтCRM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-logo">◆</span> СайтCRM</div>
+    <nav class="nav">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}"><span class="nav-ico">📊</span> Дашборд</a>
+      <a href="{{ url_for('clients') }}" class="{{ 'active' if request.endpoint in ['clients', 'client_detail', 'client_new', 'client_edit'] else '' }}"><span class="nav-ico">👥</span> Клиенты</a>
+      <a href="{{ url_for('orders') }}" class="{{ 'active' if request.endpoint in ['orders', 'order_detail', 'order_new', 'order_edit'] else '' }}"><span class="nav-ico">📋</span> Заказы</a>
+      <a href="{{ url_for('kanban') }}" class="{{ 'active' if request.endpoint == 'kanban' else '' }}"><span class="nav-ico">🗂️</span> Канбан</a>
+      {% if can_manage %}
+      <a href="{{ url_for('finance') }}" class="{{ 'active' if request.endpoint == 'finance' else '' }}"><span class="nav-ico">💰</span> Финансы</a>
+      {% endif %}
+      {% if user.role == 'admin' %}
+      <a href="{{ url_for('users') }}" class="{{ 'active' if request.endpoint == 'users' else '' }}"><span class="nav-ico">⚙️</span> Команда</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">CRM для веб-студии</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-user">
+        <span class="topbar-name">{{ user.full_name }}</span>
+        <span class="role-badge">{{ ROLES[user.role] }}</span>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}">Выйти</a>
+      </div>
+    </header>
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flashes">
+            {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

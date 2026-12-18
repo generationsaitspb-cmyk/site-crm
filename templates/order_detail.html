@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, deadline_span with context %}
+{% block title %}{{ order.title }}{% endblock %}
+{% block page_title %}{{ order.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    {{ status_badge(order.status) }}
+    <span class="muted">{{ order.site_type }} · создан {{ order.created_at|datefmt }}</span>
+  </div>
+  <div class="actions">
+    {% if can_manage %}
+    <a class="btn btn-ghost" href="{{ url_for('order_edit', order_id=order.id) }}">Изменить</a>
+    <form class="inline-form" method="post" action="{{ url_for('order_delete', order_id=order.id) }}"
+          data-confirm="Удалить заказ «{{ order.title }}» и его оплаты?">
+      <button class="btn btn-danger" type="submit">Удалить</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>О заказе</h2>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="detail-label">Клиент</div>
+        <a href="{{ url_for('client_detail', client_id=order.client_id) }}">{{ order.client_name }}</a>
+        {% if order.client_company %}<div class="muted">{{ order.client_company }}</div>{% endif %}
+      </div>
+      <div class="detail-item"><div class="detail-label">Исполнитель</div>{{ order.assignee_name or 'Не назначен' }}</div>
+      <div class="detail-item"><div class="detail-label">Дедлайн</div>{{ deadline_span(order.deadline, order.status) }}</div>
+    </div>
+    {% if order.description %}
+    <div class="detail-notes"><div class="detail-label">Описание</div>{{ order.description }}</div>
+    {% endif %}
+
+    {% if can_edit_status %}
+    <form method="post" action="{{ url_for('order_status', order_id=order.id) }}" class="status-form">
+      <label class="form-field">Сменить статус
+        <select name="status">
+          {% for s, label in STATUSES %}
+          <option value="{{ s }}" {{ 'selected' if order.status == s else '' }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">Обновить статус</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Финансы</h2>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="detail-label">Стоимость</div><strong>{{ order.price|money }}</strong></div>
+      <div class="detail-item"><div class="detail-label">Оплачено</div><strong>{{ paid|money }}</strong></div>
+      <div class="detail-item"><div class="detail-label">Остаток</div><strong class="{{ 'text-danger' if balance > 0 else 'text-success' }}">{{ balance|money }}</strong></div>
+    </div>
+    {% set pct = (paid / order.price * 100) if order.price > 0 else (100 if paid > 0 else 0) %}
+    <div class="progress" title="Оплачено {{ pct|round(0)|int }}%">
+      <div class="progress-fill" style="width: {{ (pct if pct < 100 else 100)|round(1) }}%"></div>
+    </div>
+
+    {% if can_manage %}
+    <form method="post" action="{{ url_for('payment_new') }}" class="form-grid payment-form">
+      <input type="hidden" name="order_id" value="{{ order.id }}">
+      <label class="form-field">Сумма, ₽ *
+        <input type="number" name="amount" min="1" step="100" required>
+      </label>
+      <label class="form-field">Дата оплаты
+        <input type="date" name="paid_at" value="{{ today }}">
+      </label>
+      <label class="form-field">Способ
+        <select name="method">
+          {% for m in PAYMENT_METHODS %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-field">Комментарий
+        <input type="text" name="comment" placeholder="Например: предоплата 50%">
+      </label>
+      <div class="form-actions full">
+        <button class="btn btn-primary" type="submit">Добавить оплату</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>История оплат</h2>
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Дата</th><th>Сумма</th><th>Способ</th><th>Комментарий</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.paid_at|datefmt }}</td>
+          <td><strong>{{ p.amount|money }}</strong></td>
+          <td>{{ p.method }}</td>
+          <td>{{ p.comment or '—' }}</td>
+          {% if can_manage %}
+          <td>
+            <form class="inline-form" method="post" action="{{ url_for('payment_delete', payment_id=p.id) }}"
+                  data-confirm="Удалить оплату {{ p.amount|money }} от {{ p.paid_at|datefmt }}?">
+              <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Оплат по этому заказу пока нет.</p>
+  {% endif %}
+</section>
+{% endblock %}

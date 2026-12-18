@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактирование заказа' if order else 'Новый заказ' }}{% endblock %}
+{% block page_title %}{{ 'Редактирование заказа' if order else 'Новый заказ' }}{% endblock %}
+{% block content %}
+<div class="card form-card">
+  <form method="post" class="form-grid">
+    <label class="form-field">Клиент *
+      <select name="client_id" required>
+        <option value="">— выберите клиента —</option>
+        {% for c in clients %}
+        <option value="{{ c.id }}" {{ 'selected' if form['client_id']|string == c.id|string else '' }}>
+          {{ c.name }}{% if c.company %} · {{ c.company }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="form-field">Тип сайта
+      <select name="site_type">
+        {% for t in SITE_TYPES %}
+        <option value="{{ t }}" {{ 'selected' if (form['site_type'] or 'Лендинг') == t else '' }}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="form-field full">Название заказа *
+      <input type="text" name="title" required value="{{ form['title'] or '' }}">
+    </label>
+    <label class="form-field full">Описание
+      <textarea name="description">{{ form['description'] or '' }}</textarea>
+    </label>
+    <label class="form-field">Стоимость, ₽
+      <input type="number" name="price" min="0" step="1000" value="{{ form['price'] if form['price'] is not none else '' }}">
+    </label>
+    <label class="form-field">Дедлайн
+      <input type="date" name="deadline" value="{{ form['deadline'] or '' }}">
+    </label>
+    <label class="form-field">Статус
+      <select name="status">
+        {% for s, label in STATUSES %}
+        <option value="{{ s }}" {{ 'selected' if (form['status'] or 'new') == s else '' }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="form-field">Исполнитель
+      <select name="assignee_id">
+        <option value="">— не назначен —</option>
+        {% for u in team %}
+        <option value="{{ u.id }}" {{ 'selected' if form['assignee_id']|string == u.id|string else '' }}>{{ u.full_name }} ({{ ROLES[u.role] }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-actions full">
+      <button class="btn btn-primary" type="submit">{{ 'Сохранить' if order else 'Создать заказ' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('order_detail', order_id=order.id) if order else url_for('orders') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

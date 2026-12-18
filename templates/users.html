@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Команда{% endblock %}
+{% block page_title %}Команда{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <h2>Сотрудники</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Сотрудник</th><th>Логин</th><th>Роль</th><th>Заказы</th><th></th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td><strong>{{ u.full_name }}</strong>{% if u.id == user.id %} <span class="muted">(вы)</span>{% endif %}</td>
+            <td>{{ u.username }}</td>
+            <td><span class="role-badge">{{ ROLES[u.role] }}</span></td>
+            <td>{{ u.orders_count }}</td>
+            <td>
+              {% if u.id != user.id %}
+              <form class="inline-form" method="post" action="{{ url_for('user_delete', user_id=u.id) }}"
+                    data-confirm="Удалить сотрудника «{{ u.full_name }}»? Его заказы останутся без исполнителя.">
+                <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Добавить сотрудника</h2>
+    <form method="post" action="{{ url_for('user_new') }}" class="form-grid">
+      <label class="form-field">Логин *
+        <input type="text" name="username" required autocomplete="off">
+      </label>
+      <label class="form-field">Имя и фамилия *
+        <input type="text" name="full_name" required>
+      </label>
+      <label class="form-field">Роль
+        <select name="role">
+          {% for r, label in ROLES.items() %}<option value="{{ r }}" {{ 'selected' if r == 'manager' else '' }}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-field">Пароль * (мин. 6 символов)
+        <input type="password" name="password" minlength="6" required autocomplete="new-password">
+      </label>
+      <div class="form-actions full">
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </div>
+    </form>
+    <p class="muted">Администратор управляет всем, менеджер — клиентами, заказами и оплатами, разработчик — только статусами своих заказов.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import deadline_span with context %}
+{% block title %}Канбан{% endblock %}
+{% block page_title %}Канбан-доска{% endblock %}
+{% block content %}
+<p class="muted kanban-hint">Заказы по этапам работы. Статус меняется на странице заказа.</p>
+<div class="kanban">
+  {% for status, label in STATUSES %}
+  <div class="kanban-col">
+    <div class="kanban-head">
+      <span>{{ label }}</span>
+      <span class="kanban-count">{{ columns[status]|length }}</span>
+    </div>
+    {% for o in columns[status] %}
+    <div class="kanban-card">
+      <a href="{{ url_for('order_detail', order_id=o.id) }}">{{ o.title }}</a>
+      <div class="muted">{{ o.client_name }}{% if o.client_company %} · {{ o.client_company }}{% endif %}</div>
+      <div class="kanban-meta">
+        <span>{{ o.price|money }}</span>
+        {{ deadline_span(o.deadline, o.status) }}
+      </div>
+      <div class="kanban-meta">
+        <span>{{ o.assignee_name or 'Без исполнителя' }}</span>
+        {% if o.price > 0 %}<span class="muted">{{ (o.paid / o.price * 100)|round(0)|int }}% оплачено</span>{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="kanban-empty">Пусто</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

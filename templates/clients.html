@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Клиенты{% endblock %}
+{% block page_title %}Клиенты{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="filters">
+    <input type="search" name="q" value="{{ q }}" placeholder="Поиск: имя, компания, телефон, email">
+    <button class="btn btn-ghost" type="submit">Найти</button>
+    {% if q %}<a class="btn btn-ghost" href="{{ url_for('clients') }}">Сбросить</a>{% endif %}
+  </form>
+  <div class="spacer"></div>
+  {% if can_manage %}<a class="btn btn-primary" href="{{ url_for('client_new') }}">+ Клиент</a>{% endif %}
+</div>
+
+<div class="card">
+  {% if clients %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Клиент</th><th>Контакты</th><th>Заказы</th><th>Сумма заказов</th><th>Добавлен</th><th></th></tr></thead>
+      <tbody>
+        {% for c in clients %}
+        <tr>
+          <td>
+            <a href="{{ url_for('client_detail', client_id=c.id) }}"><strong>{{ c.name }}</strong></a>
+            {% if c.company %}<div class="muted">{{ c.company }}</div>{% endif %}
+          </td>
+          <td>
+            {% if c.phone %}<div>{{ c.phone }}</div>{% endif %}
+            {% if c.email %}<div class="muted">{{ c.email }}</div>{% endif %}
+            {% if c.telegram %}<div class="muted">{{ c.telegram }}</div>{% endif %}
+            {% if not c.phone and not c.email and not c.telegram %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>{{ c.orders_count }}</td>
+          <td>{{ c.orders_total|money }}</td>
+          <td>{{ c.created_at|datefmt }}</td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('client_detail', client_id=c.id) }}">Открыть</a>
+              {% if can_manage %}
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('client_edit', client_id=c.id) }}">Изменить</a>
+              <form class="inline-form" method="post" action="{{ url_for('client_delete', client_id=c.id) }}"
+                    data-confirm="Удалить клиента «{{ c.name }}» и все его заказы?">
+                <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Клиенты не найдены.</p>
+  {% endif %}
+</div>
+{% endblock %}

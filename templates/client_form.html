@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактирование клиента' if client else 'Новый клиент' }}{% endblock %}
+{% block page_title %}{{ 'Редактирование клиента' if client else 'Новый клиент' }}{% endblock %}
+{% block content %}
+<div class="card form-card">
+  <form method="post" class="form-grid">
+    <label class="form-field">Имя *
+      <input type="text" name="name" required value="{{ form['name'] or '' }}">
+    </label>
+    <label class="form-field">Компания
+      <input type="text" name="company" value="{{ form['company'] or '' }}">
+    </label>
+    <label class="form-field">Телефон
+      <input type="tel" name="phone" value="{{ form['phone'] or '' }}">
+    </label>
+    <label class="form-field">Email
+      <input type="email" name="email" value="{{ form['email'] or '' }}">
+    </label>
+    <label class="form-field">Telegram
+      <input type="text" name="telegram" placeholder="@username" value="{{ form['telegram'] or '' }}">
+    </label>
+    <label class="form-field full">Заметки
+      <textarea name="notes">{{ form['notes'] or '' }}</textarea>
+    </label>
+    <div class="form-actions full">
+      <button class="btn btn-primary" type="submit">{{ 'Сохранить' if client else 'Добавить клиента' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('client_detail', client_id=client.id) if client else url_for('clients') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

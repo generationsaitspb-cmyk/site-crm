@@ -1,0 +1,15 @@
+{% macro status_badge(status) -%}
+<span class="badge badge-{{ status }}">{{ STATUS_LABELS[status] }}</span>
+{%- endmacro %}
+
+{% macro deadline_span(deadline, status) -%}
+{% if deadline %}
+  {% if deadline < today and status not in ['delivered', 'cancelled'] %}
+    <span class="deadline overdue" title="Дедлайн прошёл">{{ deadline|datefmt }} ⚠</span>
+  {% else %}
+    <span class="deadline">{{ deadline|datefmt }}</span>
+  {% endif %}
+{% else %}
+  <span class="muted">—</span>
+{% endif %}
+{%- endmacro %}

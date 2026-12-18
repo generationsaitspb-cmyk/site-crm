@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, deadline_span with context %}
+{% block title %}Заказы{% endblock %}
+{% block page_title %}Заказы{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="filters">
+    <input type="search" name="q" value="{{ q }}" placeholder="Поиск: заказ или клиент">
+    <select name="status" data-autosubmit>
+      <option value="">Все статусы</option>
+      {% for s, label in STATUSES %}
+      <option value="{{ s }}" {{ 'selected' if status == s else '' }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="assignee" data-autosubmit>
+      <option value="">Все исполнители</option>
+      {% for u in team %}
+      <option value="{{ u.id }}" {{ 'selected' if assignee == u.id|string else '' }}>{{ u.full_name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-ghost" type="submit">Найти</button>
+    {% if q or status or assignee %}<a class="btn btn-ghost" href="{{ url_for('orders') }}">Сбросить</a>{% endif %}
+  </form>
+  <div class="spacer"></div>
+  {% if can_manage %}<a class="btn btn-primary" href="{{ url_for('order_new') }}">+ Заказ</a>{% endif %}
+</div>
+
+<div class="card">
+  {% if orders %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Заказ</th><th>Клиент</th><th>Статус</th><th>Дедлайн</th><th>Стоимость</th><th>Оплачено</th><th>Исполнитель</th><th></th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td>
+            <a href="{{ url_for('order_detail', order_id=o.id) }}"><strong>{{ o.title }}</strong></a>
+            <div class="muted">{{ o.site_type }}</div>
+          </td>
+          <td><a href="{{ url_for('client_detail', client_id=o.client_id) }}">{{ o.client_name }}</a>{% if o.client_company %}<div class="muted">{{ o.client_company }}</div>{% endif %}</td>
+          <td>{{ status_badge(o.status) }}</td>
+          <td>{{ deadline_span(o.deadline, o.status) }}</td>
+          <td>{{ o.price|money }}</td>
+          <td>{{ o.paid|money }}{% if o.price > 0 and o.paid < o.price %}<div class="muted">остаток {{ (o.price - o.paid)|money }}</div>{% endif %}</td>
+          <td>{{ o.assignee_name or '—' }}</td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">Открыть</a>
+              {% if can_manage %}
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('order_edit', order_id=o.id) }}">Изменить</a>
+              <form class="inline-form" method="post" action="{{ url_for('order_delete', order_id=o.id) }}"
+                    data-confirm="Удалить заказ «{{ o.title }}» и его оплаты?">
+                <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Заказы не найдены.</p>
+  {% endif %}
+</div>
+{% endblock %}

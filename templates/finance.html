@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Финансы{% endblock %}
+{% block page_title %}Финансы{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-label">Выручка всего</div><div class="stat-value">{{ total_revenue|money }}</div></div>
+  <div class="stat-card"><div class="stat-label">Выручка за месяц</div><div class="stat-value">{{ month_revenue|money }}</div></div>
+  <div class="stat-card"><div class="stat-label">Не оплачено (активные заказы)</div><div class="stat-value">{{ outstanding|money }}</div></div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Добавить оплату</h2>
+    <form method="post" action="{{ url_for('payment_new') }}" class="form-grid">
+      <label class="form-field full">Заказ *
+        <select name="order_id" required>
+          <option value="">— выберите заказ —</option>
+          {% for o in order_options %}
+          <option value="{{ o.id }}">{{ o.title }} · {{ o.client_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="form-field">Сумма, ₽ *
+        <input type="number" name="amount" min="1" step="100" required>
+      </label>
+      <label class="form-field">Дата оплаты
+        <input type="date" name="paid_at" value="{{ today }}">
+      </label>
+      <label class="form-field">Способ
+        <select name="method">
+          {% for m in PAYMENT_METHODS %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-field">Комментарий
+        <input type="text" name="comment" placeholder="Например: предоплата 50%">
+      </label>
+      <div class="form-actions full">
+        <button class="btn btn-primary" type="submit">Добавить оплату</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Фильтр по месяцу</h2>
+    <form method="get" class="filters">
+      <input type="month" name="month" value="{{ month }}">
+      <button class="btn btn-ghost" type="submit">Показать</button>
+      {% if month %}<a class="btn btn-ghost" href="{{ url_for('finance') }}">Все месяцы</a>{% endif %}
+    </form>
+    <p class="muted">
+      {% if month %}Показаны оплаты за {{ month }}.{% else %}Показаны все оплаты.{% endif %}
+    </p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Оплаты</h2>
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Дата</th><th>Заказ</th><th>Клиент</th><th>Сумма</th><th>Способ</th><th>Комментарий</th><th></th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.paid_at|datefmt }}</td>
+          <td><a href="{{ url_for('order_detail', order_id=p.order_id) }}">{{ p.order_title }}</a></td>
+          <td>{{ p.client_name }}</td>
+          <td><strong>{{ p.amount|money }}</strong></td>
+          <td>{{ p.method }}</td>
+          <td>{{ p.comment or '—' }}</td>
+          <td>
+            <form class="inline-form" method="post" action="{{ url_for('payment_delete', payment_id=p.id) }}"
+                  data-confirm="Удалить оплату {{ p.amount|money }} от {{ p.paid_at|datefmt }}?">
+              <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Оплаты не найдены.</p>
+  {% endif %}
+</section>
+{% endblock %}
